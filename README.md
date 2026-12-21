@@ -4,7 +4,7 @@ A free, privacy-first native iOS health journal combining a food and nutrition d
 
 - **Custom bundle ID:** `com.midsubspace.salus`
 - **Platform:** iOS / SwiftUI
-- **Status:** Planning; no app build released yet.
+- **Status:** v0.1.0 foundation source; device testing and compilation verification pending.
 - **Business model:** No ads, subscriptions, mandatory accounts, or premium feature restrictions.
 
 ## Product design
@@ -50,7 +50,7 @@ A unified Today dashboard displays nutrition totals, water intake, medications d
 
 | Phase | Planned scope | Status |
 | --- | --- | --- |
-| v0.1 Foundations | App shell, Today dashboard, local storage, manual food diary, water, medication profiles, dose and injection logs | Planned |
+| v0.1 Foundations | App shell, Today dashboard, local storage, manual food diary, water, medication profiles, dose and injection logs | Implemented in source; verification pending |
 | v0.2 Nutrition | Nutrition totals/goals, saved foods and meals, food lookup, barcode scanning | Planned |
 | v0.3 Medications | Scheduling, local reminders, inventory, refill tracking | Planned |
 | v0.4 Trends | Weight, symptoms, appetite, measurements, charts | Planned |
@@ -67,19 +67,35 @@ A unified Today dashboard displays nutrition totals, water intake, medications d
 
 ## Technical plan
 
-- Swift / SwiftUI; local persistence via SwiftData or an equivalent tested local store.
+- Swift / SwiftUI; local Codable JSON persistence using atomic writes and iOS data protection.
 - AVFoundation or Vision for barcode scanning.
 - UserNotifications for local reminders.
 - WidgetKit and HealthKit only when signing supports the required capabilities.
 - GitHub Actions for reproducible Xcode builds and downloadable sideload-compatible IPA artifacts.
 - Initial testing using Sideloadly; paid-team signing and TestFlight can be added when available.
 - Review food-data attribution and licensing before distribution. Online nutritional records may be incomplete or inaccurate.
-- Final minimum iOS version and signing configuration will be documented when the build is established.
+- Minimum deployment target: iOS 17.0. The generated Xcode project is built unsigned for personal signing; no paid-only entitlements in v0.1.
 
 ## Privacy and safety
 
 Salus is a journal, not a medical device or substitute for medical care. It does not recommend doses, automatically alter prescriptions, suggest taking extra doses, or prescribe diets. Personal records remain local by default. No real health records, signing secrets, or API keys belong in this public repository. Food search services receive only the necessary lookup information, never personal health history. Optional integrations and exports must be explicit and documented.
 
+## v0.1.0 foundation
+
+Implemented in source: Today dashboard, manual food and nutrition entries, water diary, editable GLP-1 and general medication profiles, manual planned injection dates, dose status/site/notes history, weight history, local persistence, configurable modules and system appearance.
+
+### Build and install
+
+- GitHub Actions: [Build iOS IPA](https://github.com/midsubspace/Salus/actions) runs when app files change or via manual dispatch.
+- The macOS runner generates the Xcode project from project.yml using XcodeGen, compiles the iPhone app, and packages an unsigned IPA artifact.
+- Download the artifact, extract Salus-unsigned.ipa and sign it locally with Sideloadly using the bundle ID above.
+- See [TESTING.md](TESTING.md) for the device smoke test and known limitations.
+- Unsigned IPA is not an App Store or TestFlight build. No successful device test has been confirmed.
+
+### Current limitations
+
+Manual nutrition entries only (unknown nutrients count as zero); no barcode/database lookup, notification reminders, automatic schedule advancement, widgets, HealthKit, or backups yet. The manually entered planned injection date remains unchanged until edited. No app icon yet. Uninstalling the app can delete its stored records.
+
 ## Changelog
 
-- 2026-12-20: Initial product requirements, architecture and release roadmap.
+- 2026-12-20: Initial product requirements, architecture and release roadmap.\n- 2026-12-20: v0.1.0 foundation source and unsigned IPA CI workflow.

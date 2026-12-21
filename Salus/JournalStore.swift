@@ -1,0 +1,89 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+final class JournalStore: ObservableObject {
+    @Published private(set) var journal = Journal()
+    @Published private(set) var ready = false
+    @Published var errorMessage: String?
+    private var file: URL?
+
+    init() { load() }
+
+    func load() {
+        do {
+            let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                   appropriateFor: nil, create: true)
+            let folder = root.appendingPathComponent("Salus", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let location = folder.appendingPathComponent("journal-v1.json")
+            if FileManager.default.fileExists(atPath: location.path) {
+                journal = try JSONDecoder().decode(Journal.self, from: Data(contentsOf: location))
+            } else {
+                journal = Journal()
+            }
+            file = location
+            ready = true
+            errorMessage = nil
+        } catch {
+            // Never treat unreadable existing data as an empty journal or overwrite it.
+            ready = false
+            errorMessage = "Your records could not be opened. Existing data has not been overwritten. Try again after unlocking your device."
+        }
+    }
+
+    @discardableResult
+    func change(_ operation: (inout Journal) -> Void) -> Bool {
+        guard ready, let file else { return false }
+        var draft = journal
+        operation(&draft)
+        do {
+            let data = try JSONEncoder().encode(draft)
+            try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            journal = draft
+            return true
+        } catch {
+            errorMessage = "The journal could not be saved. Your last saved records were kept. Please try again."
+            return false
+        }
+    }
+
+    func foods(on date: Date) -> [FoodEntry] {
+        journal.foods.filter { Calendar.current.isDate($0.date, inSameDayAs: date) }
+            .sorted { $0.date < $1.date }
+    }
+    func water(on date: Date) -> [WaterEntry] {
+        journal.water.filter { Calendar.current.isDate($0.date, inSameDayAs: date) }
+            .sorted { $0.date > $1.date }
+    }
+    func doses(on date: Date) -> [DoseEntry] {
+        journal.doses.filter { Calendar.current.isDate($0.date, inSameDayAs: date) }
+            .sorted { $0.date > $1.date }
+    }
+    func total(on date: Date) -> Nutrition {
+        foods(on: date).reduce(Nutrition()) { $0 + $1.nutrition }
+    }
+    func upsertFood(_ entry: FoodEntry) -> Bool {
+        guard !entry.name.trimmed.isEmpty, entry.nutrition.valid else { return false }
+        return change { journal in
+            if let index = journal.foods.firstIndex(where: { $0.id == entry.id }) {
+                journal.foods[index] = entry
+            } else { journal.foods.append(entry) }
+        }
+    }
+    func upsertMedication(_ entry: Medication) -> Bool {
+        guard !entry.name.trimmed.isEmpty else { return false }
+        return change { journal in
+            if let index = journal.medications.firstIndex(where: { $0.id == entry.id }) {
+                journal.medications[index] = entry
+            } else { journal.medications.append(entry) }
+        }
+    }
+    func upsertDose(_ entry: DoseEntry) -> Bool {
+        change { journal in
+            if let index = journal.doses.firstIndex(where: { $0.id == entry.id }) {
+                journal.doses[index] = entry
+            } else { journal.doses.append(entry) }
+        }
+    }
+}

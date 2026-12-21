@@ -1,0 +1,47 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Salus/**'
+      - 'project.yml'
+      - '.github/workflows/build-ios.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          xcodebuild -version
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+      - name: Compile unsigned iOS app
+        run: |
+          set -o pipefail
+          xcodebuild -project Salus.xcodeproj -scheme Salus \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+      - name: Package IPA for personal signing
+        run: |
+          mkdir -p package/Payload
+          cp -R DerivedData/Build/Products/Release-iphoneos/Salus.app package/Payload/
+          cd package
+          /usr/bin/zip -qry ../Salus-unsigned.ipa Payload
+          cd ..
+          unzip -t Salus-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Salus-unsigned-IPA
+          path: Salus-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
