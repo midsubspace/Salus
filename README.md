@@ -4,7 +4,7 @@ A free, privacy-first native iOS health journal combining a food and nutrition d
 
 - **Custom bundle ID:** `com.midsubspace.salus`
 - **Platform:** iOS / SwiftUI
-- **Status:** v0.2.0 Build 2 source; compilation and physical-device verification pending. Build 1 confirmed working by the user.
+- **Status:** v0.2.0 Build 2 compiled successfully; physical-device verification pending. Build 1 confirmed working by the user.
 - **Business model:** No ads, subscriptions, mandatory accounts, or premium feature restrictions.
 
 ## Product design
@@ -51,7 +51,7 @@ A unified Today dashboard displays nutrition totals, water intake, medications d
 | Phase | Planned scope | Status |
 | --- | --- | --- |
 | v0.1 Foundations | App shell, Today dashboard, local storage, manual food diary, water, medication profiles, dose and injection logs | Build 1 confirmed working |
-| v0.2 Nutrition | Food lookup, barcode scanning, serving calculations, favorites, recents, cache, custom foods and icon | Implemented in Build 2 source; testing pending |
+| v0.2 Nutrition | Food lookup, barcode scanning, serving calculations, favorites, recents, cache, custom foods and icon | Build 2 compiled; camera/live API and device testing pending |
 | v0.3 Medications | Scheduling, local reminders, inventory, refill tracking | Planned |
 | v0.4 Trends | Weight, symptoms, appetite, measurements, charts | Planned |
 | v0.5 Integrations | Widgets, HealthKit when provisioned, exports, backups | Planned |
@@ -107,4 +107,4 @@ Implemented in source: Today dashboard, manual food and nutrition entries, water
 - 2026-12-20: Initial product requirements, architecture and release roadmap.
 - 2026-12-20: v0.1.0 foundation source and unsigned IPA CI workflow; Build 1 compiled and packaged successfully.
 
-- 2026-12-20: v0.2.0 Build 2 adds food database, camera barcode scanner, portion calculations, local saved food library and original app icon.
+- 2026-12-20: v0.2.0 Build 2 adds food database, camera barcode scanner, portion calculations, local saved food library and original app icon. Automated tests and [Build 2](https://github.com/midsubspace/Salus/actions/runs/50706212553) passed; unsigned IPA uploaded.
