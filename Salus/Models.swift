@@ -116,6 +116,7 @@ struct Journal: Codable {
     var doses: [DoseEntry] = []
     var weights: [WeightEntry] = []
     var catalog: [CatalogFood]?
+    var rejectedBarcodes: [String: [String]]?
     var showFood = true
     var showWater = true
     var showMedications = true

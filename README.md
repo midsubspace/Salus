@@ -4,7 +4,7 @@ A free, privacy-first native iOS health journal combining a food and nutrition d
 
 - **Custom bundle ID:** `com.midsubspace.salus`
 - **Platform:** iOS / SwiftUI
-- **Status:** v0.2.0 Build 2 compiled successfully; physical-device verification pending. Build 1 confirmed working by the user.
+- **Status:** v0.3.0 Build 3 source; compilation and device testing pending. Build 2 installed; user reported a UPC-E barcode mismatch.
 - **Business model:** No ads, subscriptions, mandatory accounts, or premium feature restrictions.
 
 ## Product design
@@ -51,7 +51,7 @@ A unified Today dashboard displays nutrition totals, water intake, medications d
 | Phase | Planned scope | Status |
 | --- | --- | --- |
 | v0.1 Foundations | App shell, Today dashboard, local storage, manual food diary, water, medication profiles, dose and injection logs | Build 1 confirmed working |
-| v0.2 Nutrition | Food lookup, barcode scanning, serving calculations, favorites, recents, cache, custom foods and icon | Build 2 compiled; camera/live API and device testing pending |
+| v0.2 Nutrition | Food lookup, barcode scanning, serving calculations, favorites, recents, cache, custom foods and icon | Build 2 compiled and tested on device; Build 3 addresses reported barcode mismatch |
 | v0.3 Medications | Scheduling, local reminders, inventory, refill tracking | Planned |
 | v0.4 Trends | Weight, symptoms, appetite, measurements, charts | Planned |
 | v0.5 Integrations | Widgets, HealthKit when provisioned, exports, backups | Planned |
@@ -108,3 +108,20 @@ Implemented in source: Today dashboard, manual food and nutrition entries, water
 - 2026-12-20: v0.1.0 foundation source and unsigned IPA CI workflow; Build 1 compiled and packaged successfully.
 
 - 2026-12-20: v0.2.0 Build 2 adds food database, camera barcode scanner, portion calculations, local saved food library and original app icon. Automated tests and [Build 2](https://github.com/midsubspace/Salus/actions/runs/50706212553) passed; unsigned IPA uploaded.
+
+
+## v0.3.0 Build 3 — food source improvements
+
+- Normalize and validate GTIN checksums; scanner distinguishes UPC-E and EAN-8. Compressed UPC-E `01274600` expands to `012000007460` (Diet Mountain Dew 2 L). Typed ambiguous eight-digit codes require the format to be selected.
+- Settings > Food database preferences: enable Open Food Facts, USDA FoodData Central, and UPCitemdb; choose automatic comparisons, preferred-first, or per-search source. UPCitemdb is barcode identification only.
+- USDA uses the free, limited DEMO_KEY by default; personal free keys can be configured in Keychain. No keys are committed.
+- Display source labels and optional HTTPS product images. Verify package labels; UPCitemdb does not supply dependable nutrition, and USDA barcode searches require matching GTINs.
+- Local rejection ("Report incorrect match") hides a source record for that barcode on this device; it does not submit an external report. Corrections are saved independently of the online cache and take precedence, including offline. Create a correction manually or pin a matching product; remove corrections and clear rejections explicitly.
+- Build 1/2 records, icon, iOS 17 deployment target, unsigned IPA workflow, and bundle ID remain unchanged. Historical entries are not rewritten.
+- FatSecret is deferred until free-tier eligibility/approval is established. USDA and UPCitemdb enforce free-tier limits; external availability and exact coverage are not guaranteed.
+- Data sources: [Open Food Facts (ODbL)](https://world.openfoodfacts.org/data), [USDA FoodData Central (CC0)](https://fdc.nal.usda.gov/api-guide/), [UPCitemdb free API](https://www.upcitemdb.com/api/explorer). API keys are locally stored; requests send only search terms/barcodes, plus authentication when required. Remote images can be disabled.
+- Automated tests include the Diet Mountain Dew barcode regression, EAN-8 checks, checksum validation, USDA nutrient parsing, and legacy journal decoding.
+
+### Changelog
+
+- 2026-12-20: Implemented v0.3.0 Build 3 source: barcode normalization, selectable providers, source attribution, images, permanent corrections and local rejection.

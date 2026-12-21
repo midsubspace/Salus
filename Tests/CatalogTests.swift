@@ -35,6 +35,25 @@ struct CatalogTests {
         let persisted = try JSONEncoder().encode(food)
         let restored = try JSONDecoder().decode(CatalogFood.self, from: persisted)
         precondition(restored.id == food.id && !restored.nutrition.known(.carbs))
-        print("Catalog, migration, nutrition and portion tests passed.")
+        precondition(BarcodeNormalizer.expandUPCE("01274600") == "012000007460")
+        precondition(BarcodeNormalizer.normalize("01274600") == "012000007460")
+        precondition(BarcodeNormalizer.normalize("01274600", format: .ean8) == nil)
+        precondition(BarcodeNormalizer.normalize("96385074", format: .ean8) == "96385074")
+        precondition(BarcodeNormalizer.normalize("0012000007460") == "012000007460")
+        precondition(BarcodeNormalizer.equivalent("012000007460", "0012000007460"))
+        precondition(!BarcodeNormalizer.equivalent("01274600", "012000007460"))
+        precondition(BarcodeNormalizer.normalize("012000007461") == nil)
+        let usda = AdditionalFoodSources.parseUSDA([
+            "fdcId": 42, "description": "Test food", "gtinUpc": "012000007460",
+            "servingSize": 30, "servingSizeUnit": "g",
+            "foodNutrients": [
+                ["nutrientId": 1008, "unitName": "KCAL", "value": 200],
+                ["nutrientId": 1003, "unitName": "G", "value": 5]
+            ]
+        ])
+        precondition(usda?.nutrition.calories == 200)
+        precondition(usda?.nutrition.known(.fiber) == false)
+        precondition(usda?.servingQuantity == 30)
+        print("Catalog, migration, nutrition, UPC-E and USDA tests passed.")
     }
 }

@@ -112,8 +112,8 @@ final class JournalStore: ObservableObject {
                     items[index] = updated
                 } else { items.append(item) }
             }
-            let retained = items.filter { $0.favorite || $0.lastUsed != nil || !$0.isOnline }
-            let unused = items.filter { !$0.favorite && $0.lastUsed == nil && $0.isOnline }
+            let retained = items.filter { $0.favorite || $0.lastUsed != nil || !$0.isOnline || $0.id.hasPrefix("corrected:") }
+            let unused = items.filter { !$0.favorite && $0.lastUsed == nil && $0.isOnline && !$0.id.hasPrefix("corrected:") }
                 .sorted { $0.cachedAt > $1.cachedAt }
             journal.catalog = retained + Array(unused.prefix(400))
         }
@@ -125,6 +125,44 @@ final class JournalStore: ObservableObject {
             else { var item = food; item.favorite = true; items.append(item) }
             journal.catalog = items
         }
+    }
+
+
+    func barcodeCorrection(_ code: String) -> CatalogFood? {
+        catalog.first { $0.id == "corrected:" + BarcodeNormalizer.canonical(code) }
+    }
+    func saveCorrection(_ original: CatalogFood, code: String) {
+        var snapshot = original
+        snapshot.originalSource = original.sourceName
+        snapshot.id = "corrected:" + BarcodeNormalizer.canonical(code)
+        snapshot.barcode = code
+        snapshot.favorite = true
+        change { journal in
+            var items = journal.catalog ?? []
+            items.removeAll { $0.id == snapshot.id }
+            items.append(snapshot)
+            journal.catalog = items
+            journal.rejectedBarcodes?[BarcodeNormalizer.canonical(code)] = nil
+        }
+    }
+    func removeCorrection(_ code: String) {
+        change { $0.catalog?.removeAll { $0.id == "corrected:" + BarcodeNormalizer.canonical(code) } }
+    }
+    func rejectMatch(_ food: CatalogFood, code: String) {
+        change { journal in
+            var rejected = journal.rejectedBarcodes ?? [:]
+            let key = BarcodeNormalizer.canonical(code)
+            var ids = rejected[key] ?? []
+            if !ids.contains(food.id) { ids.append(food.id) }
+            rejected[key] = ids
+            journal.rejectedBarcodes = rejected
+        }
+    }
+    func isRejected(_ food: CatalogFood, code: String) -> Bool {
+        journal.rejectedBarcodes?[BarcodeNormalizer.canonical(code)]?.contains(food.id) == true
+    }
+    func clearRejections(_ code: String) {
+        change { $0.rejectedBarcodes?[BarcodeNormalizer.canonical(code)] = nil }
     }
 
     func upsertMedication(_ entry: Medication) -> Bool {

@@ -13,6 +13,36 @@ struct FoodPickerView: View {
     @State private var results: [CatalogFood] = []
     @State private var scanner = false
     @State private var task: Task<Void, Never>?
+    @AppStorage("source.off") private var off = true
+    @AppStorage("source.usda") private var usda = true
+    @AppStorage("source.upc") private var upc = true
+    @AppStorage("source.mode") private var mode = SourceMode.automatic.rawValue
+    @AppStorage("source.preferred") private var preferred = FoodSource.off.rawValue
+    @AppStorage("source.images") private var images = true
+    @State private var chosen = FoodSource.off
+    @State private var format = BarcodeFormat.automatic
+    @State private var activeCode: String?
+    @State private var correctionEditor = false
+
+    private var enabled: [FoodSource] {
+        FoodSource.allCases.filter { source in
+            switch source {
+            case .off: return off
+            case .usda: return usda
+            case .upc: return upc
+            }
+        }
+    }
+    private func sources(barcode: Bool) -> [FoodSource] {
+        let available = enabled.filter { barcode || $0 != .upc }
+        if mode == SourceMode.manual.rawValue { return available.contains(chosen) ? [chosen] : [] }
+        if mode == SourceMode.preferred.rawValue,
+           let source = FoodSource(rawValue: preferred), available.contains(source) {
+            return [source] + available.filter { $0 != source }
+        }
+        return available
+    }
+
 
     private var localMatches: [CatalogFood] {
         let query = term.trimmed
@@ -26,27 +56,53 @@ struct FoodPickerView: View {
         NavigationStack {
             List {
                 Section {
+                    if mode == SourceMode.manual.rawValue {
+                        Picker("Database", selection: $chosen) {
+                            ForEach(enabled) { source in Text(source.rawValue).tag(source) }
+                        }
+                    }
                     TextField("Food or brand", text: $term)
                         .submitLabel(.search)
                         .onSubmit { search() }
-                    Button { search() } label: { Label("Search Open Food Facts", systemImage: "magnifyingglass") }
+                    Button { search() } label: { Label("Search food databases", systemImage: "magnifyingglass") }
                         .disabled(busy || term.trimmed.count < 2)
                     TextField("Enter barcode", text: $barcode)
                         .keyboardType(.numberPad)
-                    Button { lookup(barcode.trimmed) } label: { Label("Look up barcode", systemImage: "barcode") }
+                    if barcode.trimmed.count == 8 {
+                        Picker("Barcode format", selection: $format) {
+                            ForEach(BarcodeFormat.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                    }
+                    Button { lookup(barcode.trimmed, format: format) } label: { Label("Look up barcode", systemImage: "barcode") }
                         .disabled(busy || barcode.trimmed.isEmpty)
                     Button { camera() } label: { Label("Scan with camera", systemImage: "barcode.viewfinder") }
                         .disabled(busy)
                 } header: { Text("Find food") }
-                footer: { Text("Search sends the entered term or barcode to Open Food Facts. Previously loaded foods are available offline.") }
+                footer: { Text("Search sends only the entered term/barcode to the selected providers. Change enabled databases in Salus Settings. Cached foods and corrections remain available offline.") }
                 if busy {
                     Section { ProgressView("Looking up food…") }
                 }
                 if let status {
                     Section { Text(status).foregroundStyle(.secondary) }
                 }
+                if let code = activeCode {
+                    Section("Barcode " + code) {
+                        Button("Create personal barcode correction") { correctionEditor = true }
+                        if store.barcodeCorrection(code) != nil {
+                            Button("Remove personal correction", role: .destructive) {
+                                store.removeCorrection(code)
+                                results = []
+                                lookup(code)
+                            }
+                        }
+                        Button("Clear rejected matches") {
+                            store.clearRejections(code)
+                            lookup(code)
+                        }
+                    }
+                }
                 if !results.isEmpty {
-                    Section("Online results") {
+                    Section("Matches — check the product label") {
                         ForEach(results) { food in foodRow(food) }
                     }
                 }
@@ -78,10 +134,11 @@ struct FoodPickerView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .sheet(isPresented: $scanner) {
                 NavigationStack {
-                    BarcodeScannerView(onCode: { code in
+                    BarcodeScannerView(onCode: { code, detectedFormat in
                         barcode = code
+                        format = detectedFormat
                         scanner = false
-                        lookup(code)
+                        lookup(code, format: detectedFormat)
                     }, onError: { message in
                         scanner = false
                         status = message
@@ -92,18 +149,38 @@ struct FoodPickerView: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { scanner = false } } }
                 }
             }
-            .onDisappear { if !scanner { task?.cancel() } }
+            .sheet(isPresented: $correctionEditor) {
+                if let code = activeCode {
+                    BarcodeCorrectionEditor(code: code) { food in
+                        store.saveCorrection(food, code: code)
+                        if let local = store.barcodeCorrection(code) { results = [local] }
+                        status = "Personal correction saved on this device."
+                    }.environmentObject(store)
+                }
+            }
+            .onAppear { if !enabled.contains(chosen) { chosen = enabled.first ?? .off } }
+            .onDisappear { if !scanner && !correctionEditor { task?.cancel() } }
         }
     }
 
     private func foodRow(_ food: CatalogFood) -> some View {
         HStack {
             Button { onSelect(food) } label: {
-                VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .top, spacing: 10) {
+                    if images, let url = food.secureImageURL {
+                        AsyncImage(url: url) { image in
+                            image.resizable().scaledToFit()
+                        } placeholder: { Image(systemName: "photo").foregroundStyle(.secondary) }
+                        .frame(width: 52, height: 52)
+                        .accessibilityHidden(true)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
                     Text(food.name).foregroundStyle(.primary)
                     if !food.brand.isEmpty { Text(food.brand).font(.caption).foregroundStyle(.secondary) }
                     Text(food.nutrition.text(.calories) + " · " + food.reference)
                         .font(.caption).foregroundStyle(.secondary)
+                    Text(food.sourceName).font(.caption.weight(.semibold)).foregroundStyle(.tint)
+                    }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.borderless)
@@ -114,48 +191,99 @@ struct FoodPickerView: View {
                     .padding(7)
                     .accessibilityLabel(favorite ? "Remove favorite" : "Add favorite")
             }.buttonStyle(.borderless)
+            if let code = activeCode, food.barcode.map({ BarcodeNormalizer.equivalent($0, code) }) == true,
+               !food.id.hasPrefix("corrected:") {
+                Menu {
+                    Button("Use as permanent barcode match") {
+                        store.saveCorrection(food, code: code)
+                        if let correction = store.barcodeCorrection(code) { results = [correction] }
+                        status = "Personal correction saved."
+                    }
+                    Button("Report incorrect match (local)", role: .destructive) {
+                        store.rejectMatch(food, code: code)
+                        results.removeAll { $0.id == food.id }
+                        status = "Match hidden for this barcode on this device. No report was sent externally."
+                    }
+                } label: { Image(systemName: "ellipsis.circle").padding(6) }
+                .buttonStyle(.borderless)
+            }
         }
     }
 
     private func search() {
         let query = term.trimmed
         guard !busy, query.count >= 2 else { return }
+        activeCode = nil
         results = []
         status = nil
-        busy = true
-        task = Task { @MainActor in
-            defer { busy = false }
-            do {
-                let fetched = try await OpenFoodFacts.search(query)
-                try Task.checkCancellation()
-                store.cache(fetched)
-                results = fetched
-                if fetched.isEmpty { status = "No online matches. Try a different search or enter food manually." }
-            } catch is CancellationError {} catch {
-                status = error.localizedDescription
-            }
-        }
+        let selected = sources(barcode: false)
+        guard !selected.isEmpty else { status = "No enabled nutrition source selected. Search your local library or change food database preferences."; return }
+        runLookup(query: query, barcode: false, selected: selected, cached: [])
     }
-    private func lookup(_ code: String) {
+
+    private func lookup(_ input: String, format: BarcodeFormat = .automatic) {
         guard !busy else { return }
-        guard OpenFoodFacts.validBarcode(code) else { status = FoodLookupError.invalidBarcode.localizedDescription; return }
-        results = []
-        status = nil
-        let normalized = code.count == 13 && code.hasPrefix("0") ? String(code.dropFirst()) : code
-        if let match = store.catalog.first(where: { $0.barcode == code || $0.barcode == normalized }) {
-            results = [match]
-            status = "Found in your offline cache."
+        guard let code = BarcodeNormalizer.normalize(input, format: format) else {
+            status = input.count == 8 ? "Choose UPC-E or EAN-8 if the typed barcode is ambiguous; check the digits." : "Invalid barcode. Check the digits and checksum."
             return
         }
+        activeCode = code
+        results = []
+        status = input != code ? "Normalized " + input + " to " + code + "." : nil
+        if let correction = store.barcodeCorrection(code) {
+            results = [correction]
+            status = "Using your permanent personal correction."
+            return
+        }
+        let cached = store.catalog.filter {
+            !$0.id.hasPrefix("corrected:") &&
+            ($0.barcode.map { BarcodeNormalizer.equivalent($0, code) } ?? false) &&
+            !store.isRejected($0, code: code)
+        }
+        let selected = sources(barcode: true)
+        results = cached
+        if selected.isEmpty {
+            status = cached.isEmpty ? "No enabled database or cached match." : "Cached matches only."
+            return
+        }
+        runLookup(query: code, barcode: true, selected: selected, cached: cached)
+    }
+
+    private func runLookup(query: String, barcode: Bool, selected: [FoodSource], cached: [CatalogFood]) {
         busy = true
         task = Task { @MainActor in
             defer { busy = false }
-            do {
-                let food = try await OpenFoodFacts.barcode(code)
-                try Task.checkCancellation()
-                if let food { store.cache([food]); results = [food] }
-                else { status = "Barcode not found. Enter the food manually using the package label." }
-            } catch is CancellationError {} catch { status = error.localizedDescription }
+            var combined: [CatalogFood] = []
+            var issues: [String] = []
+            for source in selected {
+                if Task.isCancelled { return }
+                do {
+                    let found: [CatalogFood]
+                    switch source {
+                    case .off:
+                        if barcode { found = try await OpenFoodFacts.barcode(query).map { [$0] } ?? [] }
+                        else { found = try await OpenFoodFacts.search(query) }
+                    case .usda:
+                        found = try await AdditionalFoodSources.usda(query, barcode: barcode, key: USDAKeyStore.read())
+                    case .upc:
+                        found = barcode ? try await AdditionalFoodSources.upc(query) : []
+                    }
+                    try Task.checkCancellation()
+                    store.cache(found)
+                    combined.append(contentsOf: found.filter {
+                        !barcode || !store.isRejected($0, code: query)
+                    })
+                    var seen = Set<String>()
+                    results = (combined + cached).filter { seen.insert($0.id).inserted }
+                } catch is CancellationError { return }
+                  catch {
+                    // Do not show URLSession errors that could contain the USDA API key.
+                    issues.append(source.rawValue + ": " + (error is FoodLookupError ? error.localizedDescription : "Network request failed."))
+                }
+            }
+            if results.isEmpty { status = "No match. Enter food manually or create a personal barcode correction." }
+            else { status = "Check the source and product label before selecting a match." }
+            if !issues.isEmpty { status = (status ?? "") + "\n" + issues.joined(separator: "\n") }
         }
     }
     private func camera() {
@@ -178,7 +306,7 @@ struct FoodPickerView: View {
 }
 
 struct BarcodeScannerView: UIViewControllerRepresentable {
-    let onCode: (String) -> Void
+    let onCode: (String, BarcodeFormat) -> Void
     let onError: (String) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -212,7 +340,11 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
                    OpenFoodFacts.validBarcode(value) {
                     completed = true
                     dataScanner.stopScanning()
-                    parent.onCode(value)
+                    let format: BarcodeFormat
+                    if code.observation.symbology == .upce { format = .upce }
+                    else if code.observation.symbology == .ean8 { format = .ean8 }
+                    else { format = .automatic }
+                    parent.onCode(value, format)
                     return
                 }
             }

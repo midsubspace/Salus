@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test nutrition and legacy journal decoding
         run: |
-          swiftc Salus/Models.swift Salus/FoodCatalog.swift Tests/CatalogTests.swift -o /tmp/salus-catalog-tests
+          swiftc Salus/Models.swift Salus/FoodCatalog.swift Salus/FoodSources.swift Tests/CatalogTests.swift -o /tmp/salus-catalog-tests
           /tmp/salus-catalog-tests
       - name: Generate Xcode project
         run: |

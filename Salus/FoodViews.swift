@@ -104,9 +104,15 @@ struct FoodEditor: View {
         entry.nutrition = food.nutrition.scaled(by: multiplier)
     }
     private func select(_ food: CatalogFood) {
-        picked = food
+        picked = food.identificationOnly ? nil : food
         entry.catalogID = food.id
         entry.name = food.name + (food.brand.isEmpty ? "" : " · " + food.brand)
+        if food.identificationOnly {
+            entry.serving = ""
+            entry.nutrition = .blank
+            showCatalog = false
+            return
+        }
         if food.isOnline {
             if food.servingQuantity != nil { portionUnit = "servings"; amount = 1 }
             else { portionUnit = "g"; amount = 100 }
@@ -126,7 +132,7 @@ struct FoodEditor: View {
                         if picked.isOnline {
                             Picker("Amount unit", selection: $portionUnit) {
                                 Text("Grams").tag("g")
-                                Text("Milliliters").tag("mL")
+                                if !picked.id.hasPrefix("usda:") && picked.originalSource != FoodSource.usda.rawValue { Text("Milliliters").tag("mL") }
                                 if picked.servingQuantity != nil { Text("Label servings").tag("servings") }
                             }
                         }

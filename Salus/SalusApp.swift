@@ -192,12 +192,13 @@ struct SettingsView: View {
                 Toggle("Medication and GLP-1", isOn: binding(\.showMedications))
                 Toggle("Weight", isOn: binding(\.showWeight))
             } header: { Text("Tracking modules") } footer: { Text("Hiding a module does not delete its data.") }
+            Section("Food") { NavigationLink("Food database preferences") { FoodSourceSettingsView() } }
             Section("Privacy") {
-                Text("Records are stored on this device. Food searches send only your search term or barcode to Open Food Facts; diary records are not uploaded.")
+                Text("Records are stored on this device. Food searches send only the requested search term or barcode to your enabled providers. Product images may load from external servers. Diary records are not uploaded.")
                 Text("Salus records your choices and prescribed plans. It does not give dosing or diet advice.")
             }
             Section("About") {
-                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0")
+                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.3.0")
                 LabeledContent("Bundle ID", value: Bundle.main.bundleIdentifier ?? "com.midsubspace.salus")
                 Link("Project and roadmap", destination: URL(string: "https://github.com/midsubspace/Salus")!)
             }

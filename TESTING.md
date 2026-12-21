@@ -37,3 +37,12 @@ uninstalled. No App Store icon is included yet.
 - Save a previously unknown food manually, then reuse it under Custom foods.
 - Confirm the app icon appears on the Home Screen after installation.
 - Automated macOS tests cover v0.1 JSON decoding, catalog decode, known-vs-unknown nutrient values, portion scaling and barcode input validation. Camera and live API behavior require physical-device testing.
+
+## v0.3 Build 3
+- Scan the user's compressed UPC-E 01274600. The expanded UPC-A must be 012000007460, identified by PepsiCo as Diet Mountain Dew 2 L. Never query that raw UPC-E as EAN-8.
+- Scan true EAN-8 and UPC-A/EAN-13, and try manually entering ambiguous 8-digit codes; select the correct format.
+- Enable/disable the three databases in Settings; test automatic, preferred-first and per-search source selection.
+- USDA uses its limited demo key unless a personal key is entered; verify the optional Keychain save and removal. Test offline and rate-limit handling.
+- Compare multiple source results and verify source labels, product image display, and UPCitemdb's unknown nutrition.
+- Reject a wrong match locally; restart and scan again. Create a manual correction with label serving and nutrition or select a recognized product as the permanent match. Restart and test offline. Remove correction and check online lookup again.
+- Existing Build 2 records retain their logged values and older cached UPC-E records are not automatically treated as equivalent to expanded UPC-A.
