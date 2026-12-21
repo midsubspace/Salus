@@ -94,11 +94,11 @@ struct TodayView: View {
                 if store.journal.showFood {
                     let total = store.total(on: date)
                     DashboardCard(title: "Nutrition", icon: "fork.knife") {
-                        Text(total.calories.display + " kcal").font(.largeTitle.bold()).monospacedDigit()
+                        Text(total.text(.calories)).font(.largeTitle.bold()).monospacedDigit()
                         HStack(alignment: .top) {
-                            Metric(label: "Protein", value: total.protein.display + " g")
-                            Metric(label: "Carbs", value: total.carbs.display + " g")
-                            Metric(label: "Fat", value: total.fat.display + " g")
+                            Metric(label: "Protein", value: total.text(.protein))
+                            Metric(label: "Carbs", value: total.text(.carbs))
+                            Metric(label: "Fat", value: total.text(.fat))
                         }
                         Button("Open food diary") { tab = .food }.font(.subheadline.weight(.semibold))
                     }
@@ -193,11 +193,11 @@ struct SettingsView: View {
                 Toggle("Weight", isOn: binding(\.showWeight))
             } header: { Text("Tracking modules") } footer: { Text("Hiding a module does not delete its data.") }
             Section("Privacy") {
-                Text("Records are stored on this device. Salus does not require a login or send journal data to a server.")
+                Text("Records are stored on this device. Food searches send only your search term or barcode to Open Food Facts; diary records are not uploaded.")
                 Text("Salus records your choices and prescribed plans. It does not give dosing or diet advice.")
             }
             Section("About") {
-                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0")
+                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0")
                 LabeledContent("Bundle ID", value: Bundle.main.bundleIdentifier ?? "com.midsubspace.salus")
                 Link("Project and roadmap", destination: URL(string: "https://github.com/midsubspace/Salus")!)
             }

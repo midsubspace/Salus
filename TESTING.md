@@ -25,3 +25,15 @@ database, barcode scanner, recurring schedules, notifications, widgets,
 HealthKit, exports, or explicit in-app backup yet. Planned injection dates
 are manual and not automatically advanced. Data may be lost if the app is
 uninstalled. No App Store icon is included yet.
+
+## v0.2 Build 2
+
+- Install over Build 1 without uninstalling. Confirm existing entries, meds and settings.
+- Search by food name and brand with an explicit Search tap. Verify results against a label.
+- Scan a packaged product and try a typed barcode; test camera denied and unknown barcode.
+- Select a product, adjust quantity and unit, and verify nutrients scale relative to its reference.
+- Ensure a missing nutrient is marked Unknown, zero remains zero, and totals with missing values indicate partial information.
+- Favorite/unfavorite a food, log it, force quit, reopen and enable airplane mode. Find it in Favorites, Recently logged or saved/cached matches.
+- Save a previously unknown food manually, then reuse it under Custom foods.
+- Confirm the app icon appears on the Home Screen after installation.
+- Automated macOS tests cover v0.1 JSON decoding, catalog decode, known-vs-unknown nutrient values, portion scaling and barcode input validation. Camera and live API behavior require physical-device testing.

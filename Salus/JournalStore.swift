@@ -22,6 +22,19 @@ final class JournalStore: ObservableObject {
             } else {
                 journal = Journal()
             }
+            // Upgrade the library in memory only; the next successful save writes the same journal file atomically.
+            if journal.catalog == nil {
+                var library: [CatalogFood] = []
+                for i in journal.foods.indices {
+                    let entry = journal.foods[i]
+                    let id = "manual:" + entry.id.uuidString
+                    library.append(CatalogFood(id: id, name: entry.name, nutrition: entry.nutrition,
+                                               reference: entry.serving.isEmpty ? "1 recorded portion" : entry.serving,
+                                               lastUsed: entry.date))
+                    journal.foods[i].catalogID = id
+                }
+                journal.catalog = library
+            }
             file = location
             ready = true
             errorMessage = nil
@@ -66,11 +79,54 @@ final class JournalStore: ObservableObject {
     func upsertFood(_ entry: FoodEntry) -> Bool {
         guard !entry.name.trimmed.isEmpty, entry.nutrition.valid else { return false }
         return change { journal in
-            if let index = journal.foods.firstIndex(where: { $0.id == entry.id }) {
-                journal.foods[index] = entry
-            } else { journal.foods.append(entry) }
+            var record = entry
+            var catalog = journal.catalog ?? []
+            if let id = record.catalogID, let index = catalog.firstIndex(where: { $0.id == id }) {
+                catalog[index].lastUsed = Date()
+            } else {
+                let id = "manual:" + record.id.uuidString
+                record.catalogID = id
+                let custom = CatalogFood(id: id, name: record.name, nutrition: record.nutrition,
+                                         reference: record.serving.isEmpty ? "1 recorded portion" : record.serving,
+                                         lastUsed: Date())
+                if let index = catalog.firstIndex(where: { $0.id == id }) { catalog[index] = custom }
+                else { catalog.append(custom) }
+            }
+            journal.catalog = catalog
+            if let index = journal.foods.firstIndex(where: { $0.id == record.id }) {
+                journal.foods[index] = record
+            } else { journal.foods.append(record) }
         }
     }
+    var catalog: [CatalogFood] { journal.catalog ?? [] }
+
+    func cache(_ results: [CatalogFood]) {
+        guard !results.isEmpty else { return }
+        change { journal in
+            var items = journal.catalog ?? []
+            for item in results {
+                if let index = items.firstIndex(where: { $0.id == item.id }) {
+                    var updated = item
+                    updated.favorite = items[index].favorite
+                    updated.lastUsed = items[index].lastUsed
+                    items[index] = updated
+                } else { items.append(item) }
+            }
+            let retained = items.filter { $0.favorite || $0.lastUsed != nil || !$0.isOnline }
+            let unused = items.filter { !$0.favorite && $0.lastUsed == nil && $0.isOnline }
+                .sorted { $0.cachedAt > $1.cachedAt }
+            journal.catalog = retained + Array(unused.prefix(400))
+        }
+    }
+    func toggleFavorite(_ food: CatalogFood) {
+        change { journal in
+            var items = journal.catalog ?? []
+            if let index = items.firstIndex(where: { $0.id == food.id }) { items[index].favorite.toggle() }
+            else { var item = food; item.favorite = true; items.append(item) }
+            journal.catalog = items
+        }
+    }
+
     func upsertMedication(_ entry: Medication) -> Bool {
         guard !entry.name.trimmed.isEmpty else { return false }
         return change { journal in

@@ -4,7 +4,7 @@ A free, privacy-first native iOS health journal combining a food and nutrition d
 
 - **Custom bundle ID:** `com.midsubspace.salus`
 - **Platform:** iOS / SwiftUI
-- **Status:** v0.1.0 Build 1 compiled successfully; on-device testing pending.
+- **Status:** v0.2.0 Build 2 source; compilation and physical-device verification pending. Build 1 confirmed working by the user.
 - **Business model:** No ads, subscriptions, mandatory accounts, or premium feature restrictions.
 
 ## Product design
@@ -50,8 +50,8 @@ A unified Today dashboard displays nutrition totals, water intake, medications d
 
 | Phase | Planned scope | Status |
 | --- | --- | --- |
-| v0.1 Foundations | App shell, Today dashboard, local storage, manual food diary, water, medication profiles, dose and injection logs | Build 1 compiled; device testing pending |
-| v0.2 Nutrition | Nutrition totals/goals, saved foods and meals, food lookup, barcode scanning | Planned |
+| v0.1 Foundations | App shell, Today dashboard, local storage, manual food diary, water, medication profiles, dose and injection logs | Build 1 confirmed working |
+| v0.2 Nutrition | Food lookup, barcode scanning, serving calculations, favorites, recents, cache, custom foods and icon | Implemented in Build 2 source; testing pending |
 | v0.3 Medications | Scheduling, local reminders, inventory, refill tracking | Planned |
 | v0.4 Trends | Weight, symptoms, appetite, measurements, charts | Planned |
 | v0.5 Integrations | Widgets, HealthKit when provisioned, exports, backups | Planned |
@@ -68,13 +68,13 @@ A unified Today dashboard displays nutrition totals, water intake, medications d
 ## Technical plan
 
 - Swift / SwiftUI; local Codable JSON persistence using atomic writes and iOS data protection.
-- AVFoundation or Vision for barcode scanning.
+- VisionKit DataScannerViewController with AVFoundation camera permission for barcode scanning.
 - UserNotifications for local reminders.
 - WidgetKit and HealthKit only when signing supports the required capabilities.
 - GitHub Actions for reproducible Xcode builds and downloadable sideload-compatible IPA artifacts.
 - Initial testing using Sideloadly; paid-team signing and TestFlight can be added when available.
 - Review food-data attribution and licensing before distribution. Online nutritional records may be incomplete or inaccurate.
-- Minimum deployment target: iOS 17.0. The generated Xcode project is built unsigned for personal signing; no paid-only entitlements in v0.1.
+- Minimum deployment target: iOS 17.0. The generated Xcode project is built unsigned for personal signing; no paid-only entitlements.
 
 ## Privacy and safety
 
@@ -90,12 +90,21 @@ Implemented in source: Today dashboard, manual food and nutrition entries, water
 - The macOS runner generates the Xcode project from project.yml using XcodeGen, compiles the iPhone app, and packages an unsigned IPA artifact.
 - Download the artifact, extract Salus-unsigned.ipa and sign it locally with Sideloadly using the bundle ID above.
 - See [TESTING.md](TESTING.md) for the device smoke test and known limitations.
-- Unsigned IPA is not an App Store or TestFlight build. [Build 1](https://github.com/midsubspace/Salus/actions/runs/50698533992) completed successfully and uploaded the Salus-unsigned-IPA artifact. No successful device test has been confirmed.
+- Unsigned IPA is not an App Store or TestFlight build. [Build 1](https://github.com/midsubspace/Salus/actions/runs/50698533992) completed successfully and uploaded the Salus-unsigned-IPA artifact. Build 1 was confirmed working by the user.
 
 ### Current limitations
 
-Manual nutrition entries only (unknown nutrients count as zero); no barcode/database lookup, notification reminders, automatic schedule advancement, widgets, HealthKit, or backups yet. The manually entered planned injection date remains unchanged until edited. No app icon yet. Uninstalling the app can delete its stored records.
+- v0.2 includes Open Food Facts food/brand search (explicit submit, locally rate-limited), barcode camera scanning, manual barcode entry, portion scaling, custom foods, favorites, recent foods, persistent cache and a new emerald heart-and-leaf icon.
+- Food data: [Open Food Facts](https://world.openfoodfacts.org/data), Open Database License (ODbL). No product images are downloaded. Search terms/barcodes go to Open Food Facts only when requested. Search uses its legacy keyword endpoint pending a stable replacement; barcode uses v2 product lookup.
+- Inspect the label before saving. Unknown nutrients are marked unknown; totals with missing nutrients are partial. Existing v0.1 zeros remain as recorded because missing values cannot be reconstructed retroactively. Food data is scaled only in the same reference unit (grams or milliliters, verified by the user); no density conversion is attempted.
+- Offline cache preserves favorites and recently used items and up to 400 unused online foods. Internet access is necessary for uncached lookup. Not all barcodes/products exist in the source database.
+- Existing journal file path and bundle ID are unchanged. Use the same personal signing identity and update without uninstalling. No explicit backup/restore yet.
+- USDA search, nutrition goals, recipes, reminders, automatic schedule advancement, widgets, HealthKit, and backups remain planned. Manually entered injection dates do not advance automatically. Uninstalling the app can delete its records.
+- Automated tests cover v0.1 decoding, food parsing, unknowns, portion scaling, persistence round-trip, and barcode validation. Camera and live data need real-device testing.
 
 ## Changelog
 
-- 2026-12-20: Initial product requirements, architecture and release roadmap.\n- 2026-12-20: v0.1.0 foundation source and unsigned IPA CI workflow; Build 1 compiled and packaged successfully.
+- 2026-12-20: Initial product requirements, architecture and release roadmap.
+- 2026-12-20: v0.1.0 foundation source and unsigned IPA CI workflow; Build 1 compiled and packaged successfully.
+
+- 2026-12-20: v0.2.0 Build 2 adds food database, camera barcode scanner, portion calculations, local saved food library and original app icon.

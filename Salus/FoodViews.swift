@@ -12,11 +12,11 @@ struct FoodView: View {
             if store.journal.showFood {
                 Section("Daily totals") {
                     let total = store.total(on: date)
-                    LabeledContent("Calories", value: total.calories.display + " kcal")
-                    LabeledContent("Protein", value: total.protein.display + " g")
-                    LabeledContent("Carbs", value: total.carbs.display + " g")
-                    LabeledContent("Fat", value: total.fat.display + " g")
-                    LabeledContent("Fiber", value: total.fiber.display + " g")
+                    LabeledContent("Calories", value: total.text(.calories))
+                    LabeledContent("Protein", value: total.text(.protein))
+                    LabeledContent("Carbs", value: total.text(.carbs))
+                    LabeledContent("Fat", value: total.text(.fat))
+                    LabeledContent("Fiber", value: total.text(.fiber))
                 }
                 ForEach(Meal.allCases) { meal in
                     Section(meal.rawValue) {
@@ -30,7 +30,7 @@ struct FoodView: View {
                                         }
                                     }
                                     Spacer()
-                                    Text(entry.nutrition.calories.display + " kcal").foregroundStyle(.secondary)
+                                    Text(entry.nutrition.text(.calories)).foregroundStyle(.secondary)
                                 }
                             }
                             .swipeActions {
@@ -39,7 +39,7 @@ struct FoodView: View {
                                 } label: { Label("Delete", systemImage: "trash") }
                             }
                         }
-                        Button { food = FoodEntry(meal: meal, date: date) } label: {
+                        Button { food = FoodEntry(meal: meal, date: date, nutrition: .blank) } label: {
                             Label("Add food", systemImage: "plus.circle")
                         }
                     }
@@ -78,10 +78,69 @@ struct FoodEditor: View {
     @EnvironmentObject private var store: JournalStore
     @Environment(\.dismiss) private var dismiss
     @State var entry: FoodEntry
+    @State private var showCatalog = false
+    @State private var picked: CatalogFood?
+    @State private var amount = 100.0
+    @State private var portionUnit = "g"
+    private var canSave: Bool {
+        !entry.name.trimmed.isEmpty && entry.nutrition.valid &&
+        (picked == nil || (amount.isFinite && amount > 0))
+    }
+    private func applyPortion() {
+        guard let food = picked, amount.isFinite, amount > 0 else { return }
+        let multiplier: Double
+        if food.isOnline {
+            if portionUnit == "servings", let size = food.servingQuantity {
+                multiplier = amount * size / 100
+                entry.serving = amount.display + " × " + size.display + " " + (food.servingUnit ?? "")
+            } else {
+                multiplier = amount / 100
+                entry.serving = amount.display + " " + portionUnit
+            }
+        } else {
+            multiplier = amount
+            entry.serving = amount.display + " × " + food.reference
+        }
+        entry.nutrition = food.nutrition.scaled(by: multiplier)
+    }
+    private func select(_ food: CatalogFood) {
+        picked = food
+        entry.catalogID = food.id
+        entry.name = food.name + (food.brand.isEmpty ? "" : " · " + food.brand)
+        if food.isOnline {
+            if food.servingQuantity != nil { portionUnit = "servings"; amount = 1 }
+            else { portionUnit = "g"; amount = 100 }
+        } else { portionUnit = "portions"; amount = 1 }
+        applyPortion()
+        showCatalog = false
+    }
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button { showCatalog = true } label: { Label("Search, scan or choose saved food", systemImage: "barcode.viewfinder") }
+                }
+                if let picked {
+                    Section {
+                        if picked.isOnline {
+                            Picker("Amount unit", selection: $portionUnit) {
+                                Text("Grams").tag("g")
+                                Text("Milliliters").tag("mL")
+                                if picked.servingQuantity != nil { Text("Label servings").tag("servings") }
+                            }
+                        }
+                        NutrientField(label: "Quantity", unit: portionUnit, value: $amount)
+                        LabeledContent("Reference", value: picked.reference)
+                        Button("Switch to manual entry") {
+                            self.picked = nil
+                            entry.catalogID = nil
+                        }
+                    } header: { Text("Portion") }
+                    footer: {
+                        Text(picked.isOnline ? "Choose the same weight or volume basis shown on the package. Grams and milliliters are not converted. Changing the quantity recalculates the nutrition below." : "Adjust the number of saved portions. Changing the quantity recalculates the nutrition below.")
+                    }
+                }
                 Section("Food") {
                     TextField("Food name", text: $entry.name)
                     TextField("Serving (e.g. 1 cup)", text: $entry.serving)
@@ -91,13 +150,28 @@ struct FoodEditor: View {
                     DatePicker("Date and time", selection: $entry.date)
                 }
                 Section {
-                    NutrientField(label: "Calories", unit: "kcal", value: $entry.nutrition.calories)
-                    NutrientField(label: "Protein", unit: "g", value: $entry.nutrition.protein)
-                    NutrientField(label: "Carbs", unit: "g", value: $entry.nutrition.carbs)
-                    NutrientField(label: "Fat", unit: "g", value: $entry.nutrition.fat)
-                    NutrientField(label: "Fiber", unit: "g", value: $entry.nutrition.fiber)
+                    ForEach(Nutrient.allCases) { nutrient in
+                        let known = Binding(
+                            get: { entry.nutrition.known(nutrient) },
+                            set: { enabled in entry.nutrition.set(nutrient, enabled ? 0 : nil) }
+                        )
+                        VStack(alignment: .leading, spacing: 5) {
+                            Toggle(nutrient.title + " known", isOn: known)
+                                .font(.subheadline)
+                            if known.wrappedValue {
+                                NutrientField(label: nutrient.title, unit: nutrient.unit,
+                                              value: Binding(get: { entry.nutrition[keyPath: nutrient.key] },
+                                                             set: { entry.nutrition[keyPath: nutrient.key] = $0 }))
+                            }
+                        }
+                    }
                 } header: { Text("Nutrition for recorded serving") }
-                footer: { Text("Enter the nutrition for the full portion you recorded. Unknown values are currently counted as zero.") }
+                footer: { Text("Enter the nutrition for the full portion recorded. Unknown nutrients remain unknown; daily totals may be partial. Verify database values against the product label.") }
+            }
+            .onChange(of: amount) { _, _ in applyPortion() }
+            .onChange(of: portionUnit) { _, _ in applyPortion() }
+            .sheet(isPresented: $showCatalog) {
+                FoodPickerView(onSelect: select).environmentObject(store)
             }
             .navigationTitle("Food entry")
             .navigationBarTitleDisplayMode(.inline)
@@ -108,7 +182,7 @@ struct FoodEditor: View {
                         entry.name = entry.name.trimmed
                         if store.upsertFood(entry) { dismiss() }
                     }
-                    .disabled(entry.name.trimmed.isEmpty || !entry.nutrition.valid)
+                    .disabled(!canSave)
                 }
             }
         }

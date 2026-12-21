@@ -7,6 +7,7 @@ on:
     paths:
       - 'Salus/**'
       - 'project.yml'
+      - 'Tests/**'
       - '.github/workflows/build-ios.yml'
 
 permissions:
@@ -18,6 +19,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Test nutrition and legacy journal decoding
+        run: |
+          swiftc Salus/Models.swift Salus/FoodCatalog.swift Tests/CatalogTests.swift -o /tmp/salus-catalog-tests
+          /tmp/salus-catalog-tests
       - name: Generate Xcode project
         run: |
           xcodebuild -version
