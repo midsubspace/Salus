@@ -4,7 +4,7 @@ A free, privacy-first native iOS health journal combining a food and nutrition d
 
 - **Custom bundle ID:** `com.midsubspace.salus`
 - **Platform:** iOS / SwiftUI
-- **Status:** v0.3.0 Build 3 source; compilation and device testing pending. Build 2 installed; user reported a UPC-E barcode mismatch.
+- **Status:** v0.3.0 Build 3 compiled successfully; device testing pending. Build 2 installed; user reported a UPC-E barcode mismatch.
 - **Business model:** No ads, subscriptions, mandatory accounts, or premium feature restrictions.
 
 ## Product design
@@ -124,4 +124,6 @@ Implemented in source: Today dashboard, manual food and nutrition entries, water
 
 ### Changelog
 
-- 2026-12-20: Implemented v0.3.0 Build 3 source: barcode normalization, selectable providers, source attribution, images, permanent corrections and local rejection.
+- 2026-12-20: Implemented v0.3.0 Build 3: barcode normalization, selectable providers, source attribution, images, permanent corrections and local rejection.
+
+- [Build 3](https://github.com/midsubspace/Salus/actions/runs/50707543111) passed automated tests (including the UPC-E regression), iOS compilation and IPA packaging; device and live provider testing pending.
