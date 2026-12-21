@@ -4,7 +4,7 @@ A free, privacy-first native iOS health journal combining a food and nutrition d
 
 - **Custom bundle ID:** `com.midsubspace.salus`
 - **Platform:** iOS / SwiftUI
-- **Status:** v0.1.0 foundation source; device testing and compilation verification pending.
+- **Status:** v0.1.0 Build 1 compiled successfully; on-device testing pending.
 - **Business model:** No ads, subscriptions, mandatory accounts, or premium feature restrictions.
 
 ## Product design
@@ -50,7 +50,7 @@ A unified Today dashboard displays nutrition totals, water intake, medications d
 
 | Phase | Planned scope | Status |
 | --- | --- | --- |
-| v0.1 Foundations | App shell, Today dashboard, local storage, manual food diary, water, medication profiles, dose and injection logs | Implemented in source; verification pending |
+| v0.1 Foundations | App shell, Today dashboard, local storage, manual food diary, water, medication profiles, dose and injection logs | Build 1 compiled; device testing pending |
 | v0.2 Nutrition | Nutrition totals/goals, saved foods and meals, food lookup, barcode scanning | Planned |
 | v0.3 Medications | Scheduling, local reminders, inventory, refill tracking | Planned |
 | v0.4 Trends | Weight, symptoms, appetite, measurements, charts | Planned |
@@ -90,7 +90,7 @@ Implemented in source: Today dashboard, manual food and nutrition entries, water
 - The macOS runner generates the Xcode project from project.yml using XcodeGen, compiles the iPhone app, and packages an unsigned IPA artifact.
 - Download the artifact, extract Salus-unsigned.ipa and sign it locally with Sideloadly using the bundle ID above.
 - See [TESTING.md](TESTING.md) for the device smoke test and known limitations.
-- Unsigned IPA is not an App Store or TestFlight build. No successful device test has been confirmed.
+- Unsigned IPA is not an App Store or TestFlight build. [Build 1](https://github.com/midsubspace/Salus/actions/runs/50698533992) completed successfully and uploaded the Salus-unsigned-IPA artifact. No successful device test has been confirmed.
 
 ### Current limitations
 
@@ -98,4 +98,4 @@ Manual nutrition entries only (unknown nutrients count as zero); no barcode/data
 
 ## Changelog
 
-- 2026-12-20: Initial product requirements, architecture and release roadmap.\n- 2026-12-20: v0.1.0 foundation source and unsigned IPA CI workflow.
+- 2026-12-20: Initial product requirements, architecture and release roadmap.\n- 2026-12-20: v0.1.0 foundation source and unsigned IPA CI workflow; Build 1 compiled and packaged successfully.
