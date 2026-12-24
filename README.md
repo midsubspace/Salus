@@ -4,7 +4,7 @@ A free, privacy-first native iOS health journal combining a food and nutrition d
 
 - **Custom bundle ID:** `com.midsubspace.salus`
 - **Platform:** iOS / SwiftUI
-- **Status:** v0.3.0 Build 3 compiled successfully; device testing pending. Build 2 installed; user reported a UPC-E barcode mismatch.
+- **Status:** v0.4.0 Build 4 fasting journal source; compilation and device testing pending.
 - **Business model:** No ads, subscriptions, mandatory accounts, or premium feature restrictions.
 
 ## Product design
@@ -127,3 +127,15 @@ Implemented in source: Today dashboard, manual food and nutrition entries, water
 - 2026-12-20: Implemented v0.3.0 Build 3: barcode normalization, selectable providers, source attribution, images, permanent corrections and local rejection.
 
 - [Build 3](https://github.com/midsubspace/Salus/actions/runs/50707543111) passed automated tests (including the UPC-E regression), iOS compilation and IPA packaging; device and live provider testing pending.
+
+
+## v0.4.0 Build 4 — optional fasting journal
+
+- Opt-in Fasting tab and Today card. Module can be hidden without deleting entries.
+- Start/end timestamps, neutral elapsed-time display, manual historical entries, notes, editing, overlap validation, cancel and delete.
+- Calendar day/date-range history and user-initiated JSON/CSV exports. Dates persist in the same local journal; prior versions decode without new optional fields.
+- Food diary defaults to asking whether to end an open record after saving a new food item; optional automatic record closure or independent logging. This never blocks food logging and never changes medication instructions.
+- Optional one-time check-in reminder with neutral wording and silent option; disabled by default.
+- No diet targets, prescriptive fasting schedules, achievement rings, duration milestones, weight-loss correlations or prompts to extend fasting. This is a record of actual history, not a fasting regimen.
+- Widgets, Live Activities and full backup/import remain deferred; no changes to bundle ID, deployment target or signing.
+- 2026-12-23: Build 4 adds the fasting journal, local export, food integration and neutral check-ins; verification pending.

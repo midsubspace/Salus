@@ -46,3 +46,12 @@ uninstalled. No App Store icon is included yet.
 - Compare multiple source results and verify source labels, product image display, and UPCitemdb's unknown nutrition.
 - Reject a wrong match locally; restart and scan again. Create a manual correction with label serving and nutrition or select a recognized product as the permanent match. Restart and test offline. Remove correction and check online lookup again.
 - Existing Build 2 records retain their logged values and older cached UPC-E records are not automatically treated as equivalent to expanded UPC-A.
+
+
+## Build 4 fasting journal
+- Update over Build 3 and verify existing food, weight, medication and barcode data.
+- Enable Fasting journal in Settings. Start a record, relaunch the app and check the elapsed time; end at any time.
+- Add/edit a historical record, reject overlapping or future dates, cancel an open record and delete after confirmation.
+- Filter history by date/calendar and export JSON/CSV to a private destination.
+- Log food during an open record (food saves first). Check ask, close and independent settings. Water does not change records.
+- Schedule/cancel an optional check-in; test denied permission and silent behavior on device. Disable module, confirm history is preserved.

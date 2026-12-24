@@ -121,6 +121,10 @@ struct Journal: Codable {
     var showWater = true
     var showMedications = true
     var showWeight = true
+    // Optional fields preserve decoding of all earlier journals.
+    var showFasting: Bool?
+    var fastingRecords: [FastingRecord]?
+    var fastingFoodBehavior: FastingFoodBehavior?
 }
 extension String {
     var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }

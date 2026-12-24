@@ -165,6 +165,36 @@ final class JournalStore: ObservableObject {
         change { $0.rejectedBarcodes?[BarcodeNormalizer.canonical(code)] = nil }
     }
 
+    var fastingEnabled: Bool { journal.showFasting ?? false }
+    var fastingRecords: [FastingRecord] { journal.fastingRecords ?? [] }
+    var activeFast: FastingRecord? { fastingRecords.first { $0.end == nil } }
+    var fastingFoodBehavior: FastingFoodBehavior { journal.fastingFoodBehavior ?? .ask }
+
+    @discardableResult
+    func saveFast(_ record: FastingRecord) -> Bool {
+        if let message = FastingHistory.validation(record, in: fastingRecords) {
+            errorMessage = message
+            return false
+        }
+        return change { journal in
+            var records = journal.fastingRecords ?? []
+            if let index = records.firstIndex(where: { $0.id == record.id }) {
+                records[index] = record
+            } else { records.append(record) }
+            journal.fastingRecords = records
+        }
+    }
+    @discardableResult
+    func closeFast(at date: Date = Date()) -> Bool {
+        guard var record = activeFast else { return false }
+        record.end = date
+        return saveFast(record)
+    }
+    @discardableResult
+    func removeFast(_ id: UUID) -> Bool {
+        change { $0.fastingRecords?.removeAll { $0.id == id } }
+    }
+
     func upsertMedication(_ entry: Medication) -> Bool {
         guard !entry.name.trimmed.isEmpty else { return false }
         return change { journal in

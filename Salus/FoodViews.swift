@@ -79,6 +79,7 @@ struct FoodEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var entry: FoodEntry
     @State private var showCatalog = false
+    @State private var askCloseFast = false
     @State private var picked: CatalogFood?
     @State private var amount = 100.0
     @State private var portionUnit = "g"
@@ -179,6 +180,10 @@ struct FoodEditor: View {
             .sheet(isPresented: $showCatalog) {
                 FoodPickerView(onSelect: select).environmentObject(store)
             }
+            .alert("Update fasting record?", isPresented: $askCloseFast) {
+                Button("End record at food time") { store.closeFast(at: entry.date); dismiss() }
+                Button("Leave record unchanged", role: .cancel) { dismiss() }
+            } message: { Text("Your food entry is already saved. Record the end if appropriate; eating is never restricted by this journal.") }
             .navigationTitle("Food entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -186,7 +191,17 @@ struct FoodEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         entry.name = entry.name.trimmed
-                        if store.upsertFood(entry) { dismiss() }
+                        let newEntry = !store.journal.foods.contains { $0.id == entry.id }
+                        if store.upsertFood(entry) {
+                            if newEntry, store.fastingEnabled, let active = store.activeFast,
+                               entry.date >= active.start, entry.date <= Date() {
+                                switch store.fastingFoodBehavior {
+                                case .ask: askCloseFast = true
+                                case .end: store.closeFast(at: entry.date); dismiss()
+                                case .independent: dismiss()
+                                }
+                            } else { dismiss() }
+                        }
                     }
                     .disabled(!canSave)
                 }

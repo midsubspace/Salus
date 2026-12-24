@@ -33,7 +33,7 @@ struct SalusApp: App {
     }
 }
 
-enum MainTab: Hashable { case today, food, medication, health, settings }
+enum MainTab: Hashable { case today, food, medication, fasting, health, settings }
 struct RootView: View {
     @State private var tab = MainTab.today
     @State private var date = Date()
@@ -50,6 +50,10 @@ struct RootView: View {
             if store.journal.showMedications {
                 NavigationStack { MedicationsView() }
                     .tabItem { Label("Medication", systemImage: "pills") }.tag(MainTab.medication)
+            }
+            if store.fastingEnabled {
+                NavigationStack { FastingView() }
+                    .tabItem { Label("Fasting", systemImage: "clock") }.tag(MainTab.fasting)
             }
             if store.journal.showWeight {
                 NavigationStack { WeightView() }
@@ -126,6 +130,18 @@ struct TodayView: View {
                         Button("Manage medication") { tab = .medication }
                     }
                 }
+                if store.fastingEnabled {
+                    DashboardCard(title: "Fasting journal", icon: "clock") {
+                        if let record = store.activeFast {
+                            Text("Open record").font(.headline)
+                            Text(record.start.formatted(date: .abbreviated, time: .shortened))
+                                .foregroundStyle(.secondary)
+                            Button("End record now") { store.closeFast() }
+                                .buttonStyle(.borderedProminent)
+                        } else { Text("No open record").foregroundStyle(.secondary) }
+                        Button("View fasting journal") { tab = .fasting }
+                    }
+                }
                 if store.journal.showWeight {
                     DashboardCard(title: "Weight", icon: "scalemass") {
                         if let last = store.journal.weights.max(by: { $0.date < $1.date }) {
@@ -191,14 +207,27 @@ struct SettingsView: View {
                 Toggle("Water", isOn: binding(\.showWater))
                 Toggle("Medication and GLP-1", isOn: binding(\.showMedications))
                 Toggle("Weight", isOn: binding(\.showWeight))
+                Toggle("Fasting journal", isOn: Binding(get: { store.fastingEnabled }, set: { value in
+                    if store.change({ $0.showFasting = value }) && !value { FastingReminder.cancel() }
+                }))
             } header: { Text("Tracking modules") } footer: { Text("Hiding a module does not delete its data.") }
             Section("Food") { NavigationLink("Food database preferences") { FoodSourceSettingsView() } }
+            if store.fastingEnabled {
+                Section("Fasting journal") {
+                    Picker("When logging food", selection: Binding(get: { store.fastingFoodBehavior }, set: { behavior in
+                        store.change { $0.fastingFoodBehavior = behavior }
+                    })) {
+                        ForEach(FastingFoodBehavior.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    Text("Optional journal only. Eat when needed and follow your medication instructions. No fasting targets or diet recommendations.").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
             Section("Privacy") {
                 Text("Records are stored on this device. Food searches send only the requested search term or barcode to your enabled providers. Product images may load from external servers. Diary records are not uploaded.")
                 Text("Salus records your choices and prescribed plans. It does not give dosing or diet advice.")
             }
             Section("About") {
-                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.3.0")
+                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4.0")
                 LabeledContent("Bundle ID", value: Bundle.main.bundleIdentifier ?? "com.midsubspace.salus")
                 Link("Project and roadmap", destination: URL(string: "https://github.com/midsubspace/Salus")!)
             }

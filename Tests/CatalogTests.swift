@@ -54,6 +54,22 @@ struct CatalogTests {
         precondition(usda?.nutrition.calories == 200)
         precondition(usda?.nutrition.known(.fiber) == false)
         precondition(usda?.servingQuantity == 30)
-        print("Catalog, migration, nutrition, UPC-E and USDA tests passed.")
+        let now = Date(timeIntervalSince1970: 100000)
+        let start = now.addingTimeInterval(-3600)
+        let open = FastingRecord(start: start)
+        precondition(open.elapsed(at: now) == 3600)
+        precondition(FastingHistory.validation(open, in: [], now: now) == nil)
+        precondition(FastingHistory.validation(FastingRecord(start: now), in: [open], now: now) != nil)
+        let invalid = FastingRecord(start: start, end: start.addingTimeInterval(-1))
+        precondition(FastingHistory.validation(invalid, in: [], now: now) != nil)
+        let finished = FastingRecord(start: start, end: now)
+        precondition(FastingHistory.validation(finished, in: [], now: now) == nil)
+        let overlapping = FastingRecord(start: start.addingTimeInterval(20), end: now)
+        precondition(FastingHistory.validation(overlapping, in: [finished], now: now) != nil)
+        var journal = Journal()
+        journal.fastingRecords = [finished]
+        let roundTrip = try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(journal))
+        precondition(roundTrip.fastingRecords?.first?.id == finished.id)
+        print("Catalog, migration, nutrition, UPC-E, USDA and fasting journal tests passed.")
     }
 }
